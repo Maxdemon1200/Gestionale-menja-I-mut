@@ -1022,8 +1022,8 @@ function customerOrderDetailsHtml(order){
    return '<tr><td>'+esc(name)+'</td><td style="text-align:right">'+(Number.isFinite(qty)?esc(qty):'—')+'</td><td style="text-align:right">'+(Number.isFinite(unit)?money(unit):'—')+'</td><td style="text-align:right">'+(Number.isFinite(total)?money(total):'—')+'</td></tr>';
   }).join('');
  }else{
-  const raw=String(order.items||'').trim(),pattern=/(?:^|[,;\\n])\\s*(\\d+(?:[.,]\\d+)?)\\s*[×x*]\\s*([^,;\\n]+)/gi;let match;const parsed=[];
-  while((match=pattern.exec(raw))!==null)parsed.push({quantity:Number(match[1].replace(',','.')),product:match[2].trim().replace(/\\s*\\[[^\\]]*\\]\\s*$/,'')});
+  const raw=String(order.items||'').trim(),pattern=/(?:^|[,;\n])\s*(\d+(?:[.,]\d+)?)\s*[×x*]\s*([^,;\n]+)/gi;let match;const parsed=[];
+  while((match=pattern.exec(raw))!==null)parsed.push({quantity:Number(match[1].replace(',','.')),product:match[2].trim().replace(/\s*\[[^\]]*\]\s*$/,'')});
   products=parsed.length?parsed.map(line=>'<tr><td>'+esc(line.product)+'</td><td style="text-align:right">'+esc(line.quantity)+'</td><td style="text-align:right">—</td><td style="text-align:right">—</td></tr>').join(''):'<tr><td colspan="4">'+(raw?esc(raw):'Dettaglio prodotti non disponibile per questo ordine')+'</td></tr>';
  }
  const lotDetails=lines.flatMap(line=>Array.isArray(line.lot_allocations)&&line.lot_allocations.length?line.lot_allocations.map(part=>(part.lot_code||part.lot_id||'Lotto')+' × '+part.quantity):line.lot_code?[line.lot_code+' × '+(line.quantity??line.qty??'')]:[]);
