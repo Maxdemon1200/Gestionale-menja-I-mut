@@ -1041,7 +1041,7 @@ if ("serviceWorker" in navigator) {
     window.location.reload();
   });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=167", { scope: "./", updateViaCache: "none" }).then(registration => {
+    navigator.serviceWorker.register("./sw.js?v=168", { scope: "./", updateViaCache: "none" }).then(registration => {
       registration.update().catch(() => {});
     }).catch(err => console.warn("Service worker non disponibile:", err));
   });
