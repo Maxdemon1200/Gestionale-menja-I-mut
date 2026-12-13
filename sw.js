@@ -17,14 +17,14 @@ self.addEventListener("notificationclick", event => {
   }));
 });
 
-const CACHE_NAME = "menjaimut-pwa-v190";
+const CACHE_NAME = "menjaimut-pwa-v191";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon.svg",
   "./config.js?v=2",
-  "./app-online.js?v=173",
+  "./app-online.js?v=174",
   "./menjaimut.jpg",
 ];
 
