@@ -17,7 +17,7 @@ self.addEventListener("notificationclick", event => {
   }));
 });
 
-const CACHE_NAME = "menjaimut-pwa-v193";
+const CACHE_NAME = "menjaimut-pwa-v194";
 const APP_SHELL = [
   "./",
   "./index.html",
