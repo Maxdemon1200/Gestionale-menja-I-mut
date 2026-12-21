@@ -1032,7 +1032,7 @@ function openNew(which=page){if(which==='Esporta report'){exportData();return}le
 function closeModal(){document.getElementById('modal').innerHTML=''}async function addRow(e,which){e.preventDefault();let obj=Object.fromEntries(new FormData(e.target));if(which==='Clienti'){try{let code;if(onlineClient){const{data,error}=await onlineClient.rpc('allocate_customer_code');if(error)throw error;code=data}else{let nums=db.customers.map(c=>parseInt(String(c.code||'').replace(/\D/g,''))||0);code='C'+String(Math.max(0,...nums)+1).padStart(3,'0')}obj.code=code;obj.fidelity_code=code;obj.points=0}catch(err){showError(err);return}}if(which==='Ordini'||which==='Prenotazioni')obj.code='ORD-'+String(Date.now()).slice(-6);let bucket={'Clienti':'customers','Prodotti':'products','Ricette':'recipes','Listini':'priceLists','Ordini':'orders','Prenotazioni':'orders','Lotti produzione':'lots','Magazzino':'inventory','Fidelity':'fidelity','Produzione':'production','Fatture':'invoices','Finanza':'events'}[which]||'events';if(which==='Clienti')obj.status=obj.status||'In attesa di abilitazione';if(which==='Ordini')obj.status=obj.status||'Da approvare';if(which==='Ordini'&&window.activeProfile?.role!=='admin')obj.customer=window.activeProfile.full_name||window.activeProfile.email;obj.id=crypto.randomUUID();db[bucket].push(obj);save();if(onlineClient)persistRecord(bucket,obj).catch(showError);closeModal();render()}
 function filterRows(inp){let q=inp.value.toLowerCase();document.querySelectorAll('.table tbody tr').forEach(r=>r.style.display=r.innerText.toLowerCase().includes(q)?'':'none')}
 function exportData(){let blob=new Blob([JSON.stringify({format:'menja-i-mut-backup-v1',exportedAt:new Date().toISOString(),data:db},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='menja-i-mut-backup.json';a.click();URL.revokeObjectURL(a.href)}
-</script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script><script src="app-online.js?v=174"></script><script>
+</script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script><script src="app-online.js?v=175"></script><script>
 if ("serviceWorker" in navigator) {
   let menjaControllerReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -1041,10 +1041,85 @@ if ("serviceWorker" in navigator) {
     window.location.reload();
   });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=170", { scope: "./", updateViaCache: "none" }).then(registration => {
+    navigator.serviceWorker.register("./sw.js?v=171", { scope: "./", updateViaCache: "none" }).then(registration => {
       registration.update().catch(() => {});
     }).catch(err => console.warn("Service worker non disponibile:", err));
   });
 }
 </script>
+
+<script>
+/* Menja i Mut: fallback mobile e diagnostica avvio */
+(function(){
+  var lastError='';
+  window.addEventListener('error',function(e){
+    lastError=(e.message||'Errore JavaScript')+(e.filename?' ('+e.filename.split('/').pop()+')':'')+(e.lineno?':'+e.lineno:'');
+    console.error('Menja startup error:',e.error||e.message);
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    lastError='Errore di caricamento: '+(e.reason&&e.reason.message?e.reason.message:String(e.reason||'richiesta non riuscita'));
+    console.error('Menja startup rejection:',e.reason);
+  });
+  function fillMenu(){
+    var list=document.getElementById('mobileMoreList');
+    if(!list||list.childElementCount)return;
+    var groups=[
+      ['OPERATIVITÀ',['Dashboard','Ordini','Clienti','Chat clienti']],
+      ['CATALOGO',['Prodotti','Listini']],
+      ['PRODUZIONE',['Produzione','Lotti produzione','Magazzino']],
+      ['CLIENTI',['Fidelity']],
+      ['AMMINISTRAZIONE',['Finanza','Statistiche','ASL','Impostazioni','Sicurezza']]
+    ];
+    list.innerHTML=groups.map(function(g){
+      return '<section class="mobile-more-group"><h3>'+g[0]+'</h3><div>'+g[1].map(function(n){
+        return '<button type="button" data-menja-page="'+n.replace(/"/g,'&quot;')+'"><b>'+n+'</b></button>';
+      }).join('')+'</div></section>';
+    }).join('');
+  }
+  function openMenu(){
+    var panel=document.getElementById('mobileMore');
+    if(!panel)return;
+    fillMenu();
+    panel.hidden=false;
+    panel.setAttribute('aria-hidden','false');
+    panel.style.setProperty('display','flex','important');
+    panel.style.setProperty('pointer-events','auto','important');
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var toggle=document.getElementById('mobileMenuToggle');
+    if(toggle){
+      toggle.type='button';
+      toggle.addEventListener('click',openMenu);
+    }
+    var panel=document.getElementById('mobileMore');
+    if(panel)panel.addEventListener('click',function(e){
+      var item=e.target.closest('[data-menja-page]');
+      if(item){
+        var page=item.getAttribute('data-menja-page');
+        if(typeof window.navigate==='function')window.navigate(page);
+        else if(typeof window.render==='function'){window.page=page;window.render()}
+        else{
+          var view=document.getElementById('view');
+          if(view)view.innerHTML='<div class="box"><h2>Gestionale non ancora pronto</h2><p>La navigazione è disponibile, ma lo script principale non ha completato l’avvio. Ricarica la pagina tra qualche secondo.</p></div>';
+        }
+        panel.hidden=true;
+        panel.style.removeProperty('display');
+      }
+    });
+  });
+  window.setTimeout(function(){
+    var view=document.getElementById('view');
+    if(view&&!view.textContent.trim()&&!view.children.length){
+      var box=document.createElement('div');
+      box.className='box';
+      box.style.cssText='margin:22px;padding:20px;border:1px solid #8a7548;border-radius:14px;background:#19221d;color:#f4edda';
+      box.innerHTML='<h2>Avvio del gestionale non completato</h2><p>La pagina è stata caricata, ma il gestionale non ha mostrato la schermata. '+(lastError?'Dettaglio tecnico: '+String(lastError).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}):'Controlla la connessione e prova ad aggiornare.')+'</p><button type="button" class="btn gold" id="menjaRetry">Riprova</button>';
+      view.appendChild(box);
+      var retry=document.getElementById('menjaRetry');
+      if(retry)retry.addEventListener('click',function(){window.location.reload()});
+    }
+  },12000);
+})();
+</script>
+
 </body></html>
